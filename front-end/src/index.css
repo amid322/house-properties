@@ -1,0 +1,167 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap');
+@import url('https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+  
+  body {
+    @apply bg-white text-dark-800 font-sans antialiased;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display font-semibold tracking-tight;
+  }
+  
+  /* Custom scrollbar - Fresh & Clean */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    @apply bg-light-100;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    @apply bg-primary-400/40 rounded-full hover:bg-primary-400/60 transition-colors;
+  }
+}
+
+@layer components {
+  /* Card styles - Clean & Elevated */
+  .card {
+    @apply bg-white rounded-2xl shadow-soft border border-light-200 hover:shadow-vibrant transition-all duration-300 hover:-translate-y-1;
+  }
+  
+  .card-glass {
+    @apply bg-white/80 backdrop-blur-sm rounded-2xl shadow-soft border border-white/50 hover:shadow-vibrant transition-all duration-300;
+  }
+  
+  /* Button variants - Energetic */
+  .btn-primary {
+    @apply bg-primary-500 text-white px-6 py-3.5 rounded-xl font-semibold hover:bg-primary-600 transition-all duration-200 shadow-soft hover:shadow-vibrant hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+  }
+  
+  .btn-accent {
+    @apply bg-accent-500 text-white px-6 py-3.5 rounded-xl font-semibold hover:bg-accent-600 transition-all duration-200 shadow-soft hover:shadow-glow hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  
+  .btn-outline {
+    @apply border-2 border-primary-500 text-primary-600 px-6 py-3.5 rounded-xl font-semibold hover:bg-primary-50 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  
+  .btn-energy {
+    @apply bg-energy-500 text-dark-900 px-6 py-3.5 rounded-xl font-semibold hover:bg-energy-600 transition-all duration-200 shadow-soft hover:shadow-glow hover:scale-[1.02] active:scale-[0.98];
+  }
+  
+  /* Input styles - Fresh & Modern */
+  .input {
+    @apply w-full px-4 py-3.5 rounded-xl border-2 border-light-300 bg-white focus:border-primary-400 focus:ring-4 focus:ring-primary-100 outline-none transition-all duration-200;
+  }
+  
+  .input-filled {
+    @apply w-full px-4 py-3.5 rounded-xl border-0 bg-light-100 focus:bg-white focus:ring-4 focus:ring-primary-100 outline-none transition-all duration-200;
+  }
+  
+  /* Badge styles - Vibrant */
+  .badge {
+    @apply inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold;
+  }
+  
+  .badge-success {
+    @apply bg-success/10 text-success border border-success/20;
+  }
+  
+  .badge-warning {
+    @apply bg-warning/10 text-warning border border-warning/20;
+  }
+  
+  .badge-error {
+    @apply bg-error/10 text-error border border-error/20;
+  }
+  
+  .badge-info {
+    @apply bg-info/10 text-info border border-info/20;
+  }
+  
+  .badge-primary {
+    @apply bg-primary-100 text-primary-700 border border-primary-200;
+  }
+  
+  /* Container */
+  .container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+  
+  /* Section titles - Bold & Modern */
+  .section-title {
+    @apply text-3xl md:text-4xl lg:text-5xl font-display font-bold text-dark-800 mb-4;
+  }
+  
+  .section-title-accent {
+    @apply section-title relative inline-block;
+  }
+  
+  .section-title-accent::after {
+    content: '';
+    @apply absolute -bottom-2 left-0 w-24 h-1.5 bg-accent-500 rounded-full;
+  }
+  
+  /* Amharic text support */
+  .amharic {
+    @apply font-amharic;
+  }
+  
+  /* Hero section */
+  .hero-gradient {
+    @apply bg-gradient-to-br from-primary-500 via-primary-600 to-primary-700;
+  }
+  
+  /* Stats card */
+  .stat-card {
+    @apply bg-white rounded-2xl p-6 shadow-soft border border-light-200 hover:shadow-vibrant transition-all duration-300;
+  }
+  
+  .stat-number {
+    @apply text-4xl font-display font-bold text-primary-600;
+  }
+  
+  .stat-label {
+    @apply text-dark-600 font-medium mt-2;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  /* Gradient text */
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-600 to-accent-500;
+  }
+  
+  .text-gradient-hero {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-white to-primary-100;
+  }
+  
+  /* Animation utilities */
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  
+  .animate-slide-up {
+    animation: slide-up 0.5s ease-out;
+  }
+  
+  /* Glass effect */
+  .glass {
+    @apply bg-white/80 backdrop-blur-md border border-white/50;
+  }
+}
