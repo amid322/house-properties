@@ -1,167 +1,279 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { AdminLayout } from "@/components/admin/admin-layout"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
-import { Mail, Phone, Shield, Edit2, Save, X } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Search, Check, X, Eye, Clock } from "lucide-react"
+import Link from "next/link"
+import { useToast } from "@/hooks/use-toast"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { adminApi, type Listing } from "@/lib/api"
 
-export default function AdminProfilePage() {
-  const [isEditing, setIsEditing] = useState(false)
-  const [profile, setProfile] = useState({
-    name: "Admin User",
-    email: "admin@hawassa.com",
-    phone: "+251-91-123-4567",
-    role: "Super Admin",
-    joinDate: "January 15, 2024",
-  })
+export default function AdminPropertiesPage() {
+  const { toast } = useToast()
+  const [actionDialogOpen, setActionDialogOpen] = useState(false)
+  const [actionData, setActionData] = useState<{ type: "approve" | "reject"; id: string; title: string } | null>(null)
+  const [filterStatus, setFilterStatus] = useState("all")
+  const [search, setSearch] = useState("")
+  const [items, setItems] = useState<Listing[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const [formData, setFormData] = useState(profile)
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await adminApi.listings({
+          page: 1,
+          limit: 50,
+          status: filterStatus === "all" ? undefined : filterStatus,
+          search: search || undefined,
+        })
+        if (!cancelled) setItems(res.listings || [])
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Failed to load listings")
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [filterStatus, search])
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target
-    setFormData({ ...formData, [name]: value })
+  const handlePropertyAction = (type: "approve" | "reject", id: string, title: string) => {
+    setActionData({ type, id, title })
+    setActionDialogOpen(true)
   }
 
-  const handleSave = () => {
-    setProfile(formData)
-    setIsEditing(false)
+  const confirmPropertyAction = async () => {
+    if (actionData) {
+      if (actionData.type === "approve") await adminApi.approveListing(actionData.id)
+      else await adminApi.rejectListing(actionData.id)
+      setItems((prev) =>
+        prev.map((x) =>
+          x.id === actionData.id ? { ...x, status: actionData.type === "approve" ? "approved" : "rejected" } : x,
+        ),
+      )
+      toast({
+        title: actionData.type === "approve" ? "Property approved" : "Property rejected",
+        description: `${actionData.title} has been ${actionData.type === "approve" ? "approved and is now visible to all seekers" : "rejected"}.`,
+        variant: actionData.type === "approve" ? "default" : "destructive",
+      })
+      setActionDialogOpen(false)
+      setActionData(null)
+    }
   }
 
-  const handleCancel = () => {
-    setFormData(profile)
-    setIsEditing(false)
-  }
+  const stats = useMemo(() => {
+    return {
+      total: items.length,
+      pending: items.filter((p) => p.status === "pending").length,
+      approved: items.filter((p) => p.status === "approved").length,
+      rejected: items.filter((p) => p.status === "rejected").length,
+    }
+  }, [items])
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Admin Profile</h1>
-        <p className="text-muted-foreground mt-2">Manage your admin account and permissions</p>
-      </div>
+    <AdminLayout>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Properties Management</h1>
+          <p className="text-muted-foreground mt-1">Review and verify all property listings before they go public</p>
+        </div>
 
-      {/* Profile Header Card */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
-            <div className="flex items-start gap-4">
-              <Avatar className="h-24 w-24">
-                <AvatarImage src="/placeholder.svg" />
-                <AvatarFallback>AD</AvatarFallback>
-              </Avatar>
-              <div className="space-y-1">
-                <h2 className="text-2xl font-bold">{profile.name}</h2>
-                <div className="flex items-center gap-2 mt-1">
-                  <Shield className="h-4 w-4 text-primary" />
-                  <span className="text-sm font-medium text-primary">{profile.role}</span>
-                </div>
-                <p className="text-sm text-muted-foreground mt-2">Joined {profile.joinDate}</p>
-              </div>
-            </div>
-            <Button
-              onClick={() => setIsEditing(true)}
-              disabled={isEditing}
-              variant="outline"
-              className="w-full sm:w-auto"
-            >
-              <Edit2 className="h-4 w-4 mr-2" />
-              Edit Profile
-            </Button>
+        {/* Stats Row */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-card border rounded-lg p-4">
+            <p className="text-sm text-muted-foreground">Total</p>
+            <p className="text-2xl font-bold">{stats.total}</p>
           </div>
-        </CardContent>
-      </Card>
+          <div className="bg-card border rounded-lg p-4">
+            <p className="text-sm text-muted-foreground flex items-center gap-1">
+              <Clock className="h-4 w-4" />
+              Pending
+            </p>
+            <p className="text-2xl font-bold text-secondary">{stats.pending}</p>
+          </div>
+          <div className="bg-card border rounded-lg p-4">
+            <p className="text-sm text-muted-foreground">Approved</p>
+            <p className="text-2xl font-bold text-primary">{stats.approved}</p>
+          </div>
+          <div className="bg-card border rounded-lg p-4">
+            <p className="text-sm text-muted-foreground">Rejected</p>
+            <p className="text-2xl font-bold text-destructive">{stats.rejected}</p>
+          </div>
+        </div>
 
-      {/* Contact Information */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Contact Information</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {isEditing ? (
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium">Full Name</label>
-                <Input
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder="Full Name"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Email</label>
-                <Input
-                  name="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="Email"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">Phone</label>
-                <Input
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="Phone"
-                  className="mt-1"
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button onClick={handleSave} className="flex-1">
-                  <Save className="h-4 w-4 mr-2" />
-                  Save Changes
-                </Button>
-                <Button onClick={handleCancel} variant="outline" className="flex-1 bg-transparent">
-                  <X className="h-4 w-4 mr-2" />
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <Mail className="h-5 w-5 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Email</p>
-                  <p className="font-medium">{profile.email}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Phone className="h-5 w-5 text-muted-foreground" />
-                <div>
-                  <p className="text-sm text-muted-foreground">Phone</p>
-                  <p className="font-medium">{profile.phone}</p>
-                </div>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search properties..."
+              className="pl-10"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-full sm:w-[180px]">
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-      {/* Security */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Security</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Button variant="outline" className="w-full bg-transparent">
-            Change Password
-          </Button>
-          <Button variant="outline" className="w-full bg-transparent">
-            Two-Factor Authentication
-          </Button>
-          <Button variant="outline" className="w-full bg-transparent">
-            View Login History
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+        {/* Properties Table */}
+        <div className="border rounded-lg overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Property</TableHead>
+                <TableHead>Owner</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Verified</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {error ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-destructive">
+                    {error}
+                  </TableCell>
+                </TableRow>
+              ) : loading ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-muted-foreground">
+                    Loading…
+                  </TableCell>
+                </TableRow>
+              ) : items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-muted-foreground">
+                    No listings found.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                items.map((property) => (
+                <TableRow key={property.id} className="hover:bg-muted/50">
+                  <TableCell className="font-medium">{property.title}</TableCell>
+                  <TableCell>{property.ownerId}</TableCell>
+                  <TableCell>{property.location?.subcity || property.location?.city || "-"}</TableCell>
+                  <TableCell>{Number(property.price || 0).toLocaleString()} ETB</TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        property.status === "approved"
+                          ? "default"
+                          : property.status === "pending"
+                            ? "secondary"
+                            : "destructive"
+                      }
+                    >
+                      {property.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={property.status === "approved" ? "default" : "outline"}>
+                      {property.status === "approved" ? "Verified" : "Not Verified"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-sm">
+                    {property.createdAt ? new Date(property.createdAt).toLocaleDateString() : "-"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-2">
+                      <Button size="icon" variant="ghost" asChild>
+                        <Link href={`/admin/properties/${property.id}`}>
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                      </Button>
+                      {property.status === "pending" && (
+                        <>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="text-secondary hover:text-secondary"
+                            onClick={() => handlePropertyAction("approve", String(property.id), property.title)}
+                            title="Approve property"
+                          >
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => handlePropertyAction("reject", String(property.id), property.title)}
+                            title="Reject property"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Action Confirmation Dialog */}
+        <AlertDialog open={actionDialogOpen} onOpenChange={setActionDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {actionData?.type === "approve" ? "Approve property?" : "Reject property?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {actionData?.type === "approve"
+                  ? `"${actionData.title}" will be published to the public marketplace and visible to all seekers searching for properties.`
+                  : `"${actionData?.title}" will be rejected. The owner will be notified and can make corrections before resubmitting.`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={confirmPropertyAction}
+                className={
+                  actionData?.type === "reject"
+                    ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    : ""
+                }
+              >
+                {actionData?.type === "approve" ? "Approve & Publish" : "Reject"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </AdminLayout>
   )
 }

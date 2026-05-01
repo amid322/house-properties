@@ -450,9 +450,18 @@ export function AssistantChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-105 max-w-[calc(100vw-1.5rem)]">
-      <div className="mb-2 flex justify-end">
-        <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} aria-label="Close AI assistant" className="bg-white shadow-lg">
+    <div className="fixed bottom-6 right-6 z-50 w-[26rem] max-w-[calc(100vw-1.5rem)]">
+      <div className="mb-2 flex items-center justify-end gap-2">
+        <Button variant="secondary" size="sm" asChild className="shadow-lg">
+          <Link href="/bot">Open full AI page</Link>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setIsOpen(false)}
+          aria-label="Close AI assistant"
+          className="bg-white shadow-lg"
+        >
           <X className="h-4 w-4" />
         </Button>
       </div>

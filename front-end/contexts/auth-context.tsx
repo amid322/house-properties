@@ -1,7 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useEffect, useState } from 'react'
-import { authApi, type BackendUser } from '@/lib/api'
+import { ApiError, authApi, type BackendUser } from '@/lib/api'
 import { useRouter } from "next/navigation"
 
 interface AuthContextType {
@@ -23,6 +23,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
+  const isAuthFailure = (error: unknown) => {
+    if (error instanceof ApiError) {
+      return error.status === 401 || error.status === 403
+    }
+    const message = error instanceof Error ? error.message.toLowerCase() : ""
+    return (
+      message.includes("invalid token") ||
+      message.includes("expired token") ||
+      message.includes("authorization") ||
+      message.includes("user not found") ||
+      message.includes("account suspended")
+    )
+  }
+
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -32,7 +46,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(me)
         }
       } catch (error) {
-        localStorage.removeItem('token')
+        if (isAuthFailure(error)) {
+          localStorage.removeItem('token')
+        }
+        setUser(null)
       } finally {
         setLoading(false)
       }
@@ -85,7 +102,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(me)
       return me
     } catch (error) {
-      localStorage.removeItem('token')
+      if (isAuthFailure(error)) {
+        localStorage.removeItem('token')
+      }
       setUser(null)
       return null
     }

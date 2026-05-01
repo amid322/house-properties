@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Eye, EyeOff } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { authApi } from "@/lib/api"
 
 export function LoginForm() {
@@ -21,6 +21,7 @@ export function LoginForm() {
   const [resetMessage, setResetMessage] = useState<string | null>(null)
   const { login } = useAuth()
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -31,7 +32,9 @@ export function LoginForm() {
       const email = String(form.get("email") || "").trim()
       const password = String(form.get("password") || "")
       const user = await login(email, password)
-      router.push(user.isAdmin ? "/admin" : "/")
+      const next = searchParams.get("next")
+      const safeNext = next && next.startsWith("/") ? next : null
+      router.push(safeNext || (user.isAdmin ? "/admin" : "/"))
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed")
     } finally {

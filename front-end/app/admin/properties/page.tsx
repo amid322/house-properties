@@ -57,8 +57,8 @@ export default function AdminPropertiesPage() {
     }
   }, [filterStatus, search])
 
-  const handlePropertyAction = (type: "approve" | "reject", id: number, title: string) => {
-    setActionData({ type, id: String(id), title })
+  const handlePropertyAction = (type: "approve" | "reject", id: string, title: string) => {
+    setActionData({ type, id, title })
     setActionDialogOpen(true)
   }
 
@@ -210,7 +210,7 @@ export default function AdminPropertiesPage() {
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Button size="icon" variant="ghost" asChild>
-                        <Link href={`/properties/${property.id}`}>
+                        <Link href={`/admin/properties/${property.id}`}>
                           <Eye className="h-4 w-4" />
                         </Link>
                       </Button>
@@ -220,7 +220,7 @@ export default function AdminPropertiesPage() {
                             size="icon"
                             variant="ghost"
                             className="text-secondary hover:text-secondary"
-                            onClick={() => handlePropertyAction("approve", property.id, property.title)}
+                            onClick={() => handlePropertyAction("approve", String(property.id), property.title)}
                             title="Approve property"
                           >
                             <Check className="h-4 w-4" />
@@ -229,7 +229,7 @@ export default function AdminPropertiesPage() {
                             size="icon"
                             variant="ghost"
                             className="text-destructive hover:text-destructive"
-                            onClick={() => handlePropertyAction("reject", property.id, property.title)}
+                            onClick={() => handlePropertyAction("reject", String(property.id), property.title)}
                             title="Reject property"
                           >
                             <X className="h-4 w-4" />

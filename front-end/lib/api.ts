@@ -31,6 +31,16 @@ export type ApiFetchOptions = Omit<RequestInit, "body" | "headers"> & {
   headers?: Record<string, string>
 }
 
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+  }
+}
+
 function getToken() {
   if (typeof window === "undefined") return null
   return window.localStorage.getItem("token")
@@ -69,7 +79,7 @@ export async function apiFetch<T = any>(path: string, options: ApiFetchOptions =
     } catch {
       // ignore
     }
-    throw new Error(message)
+    throw new ApiError(message, res.status)
   }
 
   if (res.status === 204) return null as T

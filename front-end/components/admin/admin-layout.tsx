@@ -1,6 +1,6 @@
 "use client"
 
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -30,11 +30,42 @@ const navigation = [
 export function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const { user, logout, loading } = useAuth()
+  const { user, logout, loading, refreshUser } = useAuth()
   const router = useRouter()
+  const [checkingAccess, setCheckingAccess] = useState(true)
 
-  if (!loading && (!user || !user.isAdmin)) {
-    router.replace("/")
+  useEffect(() => {
+    let active = true
+    async function verifyAccess() {
+      if (loading) return
+
+      let currentUser = user
+      const hasToken = typeof window !== "undefined" && !!window.localStorage.getItem("token")
+      if (!currentUser && hasToken) {
+        currentUser = await refreshUser()
+      }
+
+      if (!active) return
+
+      if (!currentUser) {
+        router.replace(`/login?next=${encodeURIComponent(pathname || "/admin")}`)
+        return
+      }
+      if (!currentUser.isAdmin) {
+        router.replace("/")
+        return
+      }
+
+      setCheckingAccess(false)
+    }
+
+    verifyAccess()
+    return () => {
+      active = false
+    }
+  }, [loading, user, refreshUser, pathname, router])
+
+  if (loading || checkingAccess) {
     return null
   }
 
@@ -76,12 +107,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   <Link href="/">View Public Site</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => {
-                  logout()
-                  router.push("/login")
-                }}
-              >
+              <DropdownMenuItem onClick={logout}>
                   <LogOut className="h-4 w-4 mr-2" />
                   Log Out
                 </DropdownMenuItem>
