@@ -12,50 +12,51 @@ jobs:
     permissions:
       contents: read
 
+    defaults:
+      run:
+        working-directory: front-end
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
 
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '22.x'
-          cache: 'pnpm'
+          node-version: "22.x"
+          cache: "pnpm"
+          cache-dependency-path: front-end/pnpm-lock.yaml
 
-      - name: Enable pnpm (Corepack)
+      - name: Verify tooling
         run: |
-          corepack enable
-          corepack prepare pnpm@9 --activate
-          pnpm --version
+          node -v
+          pnpm -v
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Next.js (standalone)
+      - name: Build
         run: pnpm run build
 
-      # Create a deployable bundle that includes:
-      # - server.js (Next standalone)
-      # - .next/static (static assets)
-      # - public (public assets)
-      # - a minimal package.json so Azure/Oryx sees it's a Node app
+      # Prepare a deployable folder that Azure can run with `npm start` / `pnpm start`
       - name: Prepare deployment bundle
         run: |
-          rm -rf deploy
-          mkdir -p deploy
+          rm -rf ../deploy
+          mkdir -p ../deploy
 
-          # Next standalone output (requires next.config.js output: 'standalone')
-          cp -R .next/standalone/* deploy/
+          # App files needed to run next start
+          cp package.json ../deploy/package.json
+          if [ -f pnpm-lock.yaml ]; then cp pnpm-lock.yaml ../deploy/pnpm-lock.yaml; fi
+          if [ -f next.config.js ]; then cp next.config.js ../deploy/next.config.js; fi
+          if [ -f next.config.mjs ]; then cp next.config.mjs ../deploy/next.config.mjs; fi
 
-          # Static + public assets
-          mkdir -p deploy/.next
-          cp -R .next/static deploy/.next/static
-          if [ -d public ]; then cp -R public deploy/public; fi
-
-          # Minimal package.json for Azure startup + platform detection
-          node -e "const fs=require('fs'); const pkg=require('./package.json'); fs.writeFileSync('deploy/package.json', JSON.stringify({name: pkg.name||'hawassa-homes-frontend', private:true, scripts:{start:'node server.js'}, engines: pkg.engines}, null, 2));"
-
-          # Optional: include lockfile for clarity (not required at runtime)
-          if [ -f pnpm-lock.yaml ]; then cp pnpm-lock.yaml deploy/pnpm-lock.yaml; fi
+          # Next build output + public assets
+          cp -R .next ../deploy/.next
+          if [ -d public ]; then cp -R public ../deploy/public; fi
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -88,6 +89,6 @@ jobs:
         id: deploy-to-webapp
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'hawassa-homes-frontend'
-          slot-name: 'Production'
+          app-name: "hawassa-homes-frontend"
+          slot-name: "Production"
           package: .
