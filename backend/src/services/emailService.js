@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 
 const EMAIL_USER = process.env.EMAIL_USER;
 const EMAIL_PASS = process.env.EMAIL_PASS;
-const FRONTEND_URL = process.env.FRONTEND_BASE_URL || "http://localhost:5173";
+const FRONTEND_URL = (process.env.FRONTEND_BASE_URL || "https://hawassaproperties.app").replace(/\/$/, "");
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',

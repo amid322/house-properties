@@ -304,7 +304,6 @@ router.get("/history", requireAuth, async (req, res) => {
       status: p.status,
       createdAt: p.createdAt
     }));
-
     return res.json(history);
   } catch (error) {
     return res.status(500).json({ error: "Failed to fetch history" });

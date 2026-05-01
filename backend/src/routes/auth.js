@@ -357,9 +357,6 @@ router.post("/forgot-password", async (req, res) => {
       }}
     );
 
-    const FRONTEND_URL = process.env.FRONTEND_BASE_URL || "http://localhost:5173";
-    const resetLink = `${FRONTEND_URL}/reset-password?token=${resetToken}`;
-
     // Send reset email
     await sendVerificationEmail(user.email, resetToken, 'reset');
 
