@@ -25,7 +25,7 @@ jobs:
           version: 9
 
       - name: Set up Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: "22.x"
           cache: "pnpm"
@@ -42,21 +42,23 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      # Prepare a deployable folder that Azure can run with `npm start` / `pnpm start`
       - name: Prepare deployment bundle
         run: |
           rm -rf ../deploy
           mkdir -p ../deploy
 
-          # App files needed to run next start
+          # Copy only what Azure needs to run the Next app
           cp package.json ../deploy/package.json
-          if [ -f pnpm-lock.yaml ]; then cp pnpm-lock.yaml ../deploy/pnpm-lock.yaml; fi
+          cp pnpm-lock.yaml ../deploy/pnpm-lock.yaml
+
           if [ -f next.config.js ]; then cp next.config.js ../deploy/next.config.js; fi
           if [ -f next.config.mjs ]; then cp next.config.mjs ../deploy/next.config.mjs; fi
 
-          # Next build output + public assets
           cp -R .next ../deploy/.next
           if [ -d public ]; then cp -R public ../deploy/public; fi
+
+          # Optional but helpful if you use env-aware runtime config
+          if [ -f .env.production ]; then cp .env.production ../deploy/.env.production; fi
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -76,7 +78,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: node-app
-          path: .
+          path: deploy
 
       - name: Login to Azure
         uses: azure/login@v2
@@ -91,4 +93,4 @@ jobs:
         with:
           app-name: "hawassa-homes-frontend"
           slot-name: "Production"
-          package: .
+          package: deploy
